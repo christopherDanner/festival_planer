@@ -35,11 +35,10 @@ const trimmedOrNull = (value: string): string | null => (value.trim() === '' ? n
 
 /**
  * Die *Firmendaten* eines globalen *Sponsors*. Gebaut als eigene Komponente,
- * damit sie **mehrere Einstiege** tragen kann (#150): heute hängt sie am ⋮ der
- * Sponsoring-Matrix und hinter „+ SPONSOR → Neue Firma" (#153); die
- * Sponsoren-Stammdatenseite holt sie mit ihrem eigenen Slice dazu (#101/#159) —
- * sie bringt bis dahin ihr eigenes Formular mit, samt Löschweg, den es hier
- * nicht gibt.
+ * damit sie **mehrere Einstiege** tragen kann (#150): das ⋮ der
+ * Sponsoring-Matrix, „+ SPONSOR → Neue Firma" (#153) und die
+ * Sponsoren-Stammdatenseite mit „+ FIRMA" und ⋮ → Bearbeiten (#159). Einen
+ * Löschweg hat sie nicht — der liegt auf der Seite im ⋮ (ADR 0010).
  *
  * Es kennt darum **keinen Fest-Kontext**: der Sponsor lebt über allen Festen
  * (ADR 0011). Und es kennt keinen Datenzugriff — geschrieben wird über
@@ -183,7 +182,7 @@ const SponsorFields: React.FC<{
 			</div>
 
 			<div>
-				<Label htmlFor="sponsor_notes">Notizen</Label>
+				<Label htmlFor="sponsor_notes">Notizen zur Firma</Label>
 				{/* Die Notiz der **Firma** (`sponsors.notes`) — nicht die des
 				Sponsorings, die im ⋮ daneben liegt (`sponsorings.notes`). */}
 				<Textarea
