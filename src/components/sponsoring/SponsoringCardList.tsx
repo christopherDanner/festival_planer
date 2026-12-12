@@ -39,6 +39,8 @@ export interface SponsoringCardListProps {
 	onApply: (sponsoringId: string, target: ZettelTarget, input: ZettelInput) => void;
 	/** „Entfernen" im Zettel. */
 	onRemove: (sponsoringId: string, target: ZettelTarget) => void;
+	/** Das eben angelegte Sponsoring (#153) — seine Karte blitzt auf. */
+	newSponsoringId?: string | null;
 }
 
 /** Was das eine Blatt von unten gerade trägt. */
@@ -93,7 +95,8 @@ const SponsoringCardList: React.FC<SponsoringCardListProps> = ({
 	onOpenSponsor,
 	onDelete,
 	onApply,
-	onRemove
+	onRemove,
+	newSponsoringId = null
 }) => {
 	/* Höchstens ein Blatt ist offen; die Zeile dazu wird bei jedem Render frisch
 	nachgeschlagen, damit es nach dem Neuladen den neuen Stand zeigt. */
@@ -141,89 +144,99 @@ const SponsoringCardList: React.FC<SponsoringCardListProps> = ({
 							<div
 								key={row.sponsoringId}
 								data-sponsoring-card=""
-								className="border-2.5 border-tinte bg-white px-3 py-2"
+								data-sponsoring-id={row.sponsoringId}
+								className="border-2.5 border-tinte bg-white"
 							>
-								<div className="flex items-center gap-2">
-									<span className="min-w-0 flex-1 truncate text-sm font-bold">
-										{row.companyName}
-									</span>
-									<span className="shrink-0 font-display text-[15px] font-semibold tabular-nums">
-										{formatEuro(row.total)}
-									</span>
-									{/* Dasselbe ⋮ wie in der Matrix (#150), 40px aus dem Toolkit. */}
-									<SponsoringRowMenu
-										companyName={row.companyName}
-										onOpenNote={() => onOpenNote(row.sponsoringId)}
-										onOpenSponsor={() => onOpenSponsor(row.sponsoringId)}
-										onDelete={() => onDelete(row.sponsoringId)}
-										className="-mr-2 shrink-0"
-									/>
-								</div>
-								{/* Vorjahresbeitrag: immer grau (#69, Entscheid 4). */}
-								{row.previousTotal != null && (
-									<div className="text-[11px] text-tinte-soft">
-										Vorjahr {formatEuro(row.previousTotal)}
-									</div>
-								)}
-								<div className="mt-1 flex flex-wrap items-center gap-1.5">
-									{row.positions.map((position) => {
-										const category = categories.find((c) => c.id === position.categoryId);
-										/* Eine Zuweisung auf eine Kategorie, die nicht (mehr) in der
-										Preisliste steht, hat keinen Zettel — sie bleibt Anzeige. */
-										const tag = (
-											<ValueTag
-												className={MARK}
-												value={formatEuro(position.value)}
-												overridden={position.overridden}
-											>
-												{position.label}
-											</ValueTag>
-										);
-										return (
-											<React.Fragment key={position.categoryId}>
-												{category ? markButton(row, { kind: 'category', category }, tag) : tag}
-											</React.Fragment>
-										);
-									})}
-									{row.freeAmount != null &&
-										markButton(
-											row,
-											{ kind: 'freeAmount' },
-											<ValueTag tone="ink" className={MARK} value={formatEuro(row.freeAmount)}>
-												Frei
-											</ValueTag>
-										)}
-									{row.inKind &&
-										markButton(
-											row,
-											{ kind: 'inKind' },
-											/* Kürzt statt quer zu laufen — die Seite scrollt nie
-											horizontal (Vision §6); der volle Text steht im title. */
-											<ValueTag
-												tone="muted"
-												className={cn(MARK, 'max-w-full')}
-												title={`${row.inKind.description} (${formatEuro(row.inKind.value)})`}
-												value={`(${formatEuro(row.inKind.value)})`}
-											>
-												<span className="min-w-0 overflow-hidden text-ellipsis">
-													{row.inKind.description}
-												</span>
-											</ValueTag>
-										)}
-									{addable && (
-										<button
-											type="button"
-											aria-label={`Hinzufügen bei ${row.companyName}`}
-											onClick={() => setSheet({ kind: 'add', sponsoringId: row.sponsoringId })}
-											className={cn(
-												'inline-flex min-w-10 items-center justify-center border-1.5 border-tinte bg-gelb px-2.5 text-[15px] font-extrabold leading-none text-tinte',
-												HIT,
-												FOCUS
-											)}
-										>
-											+
-										</button>
+								{/* Der Blitz liegt innen: er endet durchsichtig und nähme der
+								Karte sonst ihren Grund (#153). */}
+								<div
+									className={cn(
+										'px-3 py-2',
+										row.sponsoringId === newSponsoringId && 'animate-blitz-gruen'
 									)}
+								>
+									<div className="flex items-center gap-2">
+										<span className="min-w-0 flex-1 truncate text-sm font-bold">
+											{row.companyName}
+										</span>
+										<span className="shrink-0 font-display text-[15px] font-semibold tabular-nums">
+											{formatEuro(row.total)}
+										</span>
+										{/* Dasselbe ⋮ wie in der Matrix (#150), 40px aus dem Toolkit. */}
+										<SponsoringRowMenu
+											companyName={row.companyName}
+											onOpenNote={() => onOpenNote(row.sponsoringId)}
+											onOpenSponsor={() => onOpenSponsor(row.sponsoringId)}
+											onDelete={() => onDelete(row.sponsoringId)}
+											className="-mr-2 shrink-0"
+										/>
+									</div>
+									{/* Vorjahresbeitrag: immer grau (#69, Entscheid 4). */}
+									{row.previousTotal != null && (
+										<div className="text-[11px] text-tinte-soft">
+											Vorjahr {formatEuro(row.previousTotal)}
+										</div>
+									)}
+									<div className="mt-1 flex flex-wrap items-center gap-1.5">
+										{row.positions.map((position) => {
+											const category = categories.find((c) => c.id === position.categoryId);
+											/* Eine Zuweisung auf eine Kategorie, die nicht (mehr) in der
+											Preisliste steht, hat keinen Zettel — sie bleibt Anzeige. */
+											const tag = (
+												<ValueTag
+													className={MARK}
+													value={formatEuro(position.value)}
+													overridden={position.overridden}
+												>
+													{position.label}
+												</ValueTag>
+											);
+											return (
+												<React.Fragment key={position.categoryId}>
+													{category ? markButton(row, { kind: 'category', category }, tag) : tag}
+												</React.Fragment>
+											);
+										})}
+										{row.freeAmount != null &&
+											markButton(
+												row,
+												{ kind: 'freeAmount' },
+												<ValueTag tone="ink" className={MARK} value={formatEuro(row.freeAmount)}>
+													Frei
+												</ValueTag>
+											)}
+										{row.inKind &&
+											markButton(
+												row,
+												{ kind: 'inKind' },
+												/* Kürzt statt quer zu laufen — die Seite scrollt nie
+												horizontal (Vision §6); der volle Text steht im title. */
+												<ValueTag
+													tone="muted"
+													className={cn(MARK, 'max-w-full')}
+													title={`${row.inKind.description} (${formatEuro(row.inKind.value)})`}
+													value={`(${formatEuro(row.inKind.value)})`}
+												>
+													<span className="min-w-0 overflow-hidden text-ellipsis">
+														{row.inKind.description}
+													</span>
+												</ValueTag>
+											)}
+										{addable && (
+											<button
+												type="button"
+												aria-label={`Hinzufügen bei ${row.companyName}`}
+												onClick={() => setSheet({ kind: 'add', sponsoringId: row.sponsoringId })}
+												className={cn(
+													'inline-flex min-w-10 items-center justify-center border-1.5 border-tinte bg-gelb px-2.5 text-[15px] font-extrabold leading-none text-tinte',
+													HIT,
+													FOCUS
+												)}
+											>
+												+
+											</button>
+										)}
+									</div>
 								</div>
 							</div>
 						);
